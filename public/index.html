@@ -1,12 +1,808 @@
-<!doctype html>
-<html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>写作台</title><link rel="stylesheet" href="/style.css"></head>
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="day" data-font="song">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f4">
+<title>写作台</title>
+<link rel="stylesheet" href="style.css?v=public-2">
+<link rel="stylesheet" href="cards.css?v=public-2">
+</head>
 <body>
-<header><h1>写作台</h1><nav aria-label="稿件类型"><button id="diaries" aria-pressed="true">日记</button><button id="works" aria-pressed="false">作品</button></nav></header>
-<main>
-<aside id="library"><div class="row"><h2 id="section">日记</h2><button id="create">写日记</button></div><div id="list"></div></aside>
-<section id="paper" aria-label="稿纸"><p id="empty">选择或新建一篇稿件。</p>
-<div id="editor" hidden><label for="title">标题</label><input id="title" maxlength="120" autocomplete="off"><label for="body">正文</label><textarea id="body" spellcheck="false"></textarea><footer><span id="count"></span><button id="download">下载 Markdown</button><button id="save">保存</button></footer></div>
-<p id="status" role="status" aria-live="polite"></p></section></main>
-<dialog id="form"><form method="dialog"><h2 id="formTitle"></h2><label id="prompt" for="entry"></label><input id="entry" required maxlength="120"><div class="actions"><button id="cancel" type="button">取消</button><button type="submit">确定</button></div></form></dialog>
-<script src="/app.js"></script></body></html>
+
+<div class="offline" id="offline">
+  <span id="offlineText">未连接本地服务，请启动写作台后重试</span>
+  <button id="offlineRetry">重新连接</button>
+</div>
+
+<!-- ══════════════ 书房（首页） ══════════════ -->
+<div class="view on" id="home">
+
+  <header class="home-head">
+    <div class="home-brand">
+      <button type="button" class="avatar-trigger" title="设置书房头像" aria-label="设置书房头像" aria-haspopup="dialog" aria-controls="avatarDialog">
+        <img class="brand-portrait" width="32" height="32" alt="" hidden>
+        <span class="brand-name">写作台</span>
+      </button>
+    </div>
+    <nav class="head-nav">
+      <button class="ghost-btn nav-symbol" id="homeSearchBtn" aria-label="搜索" title="搜索" aria-haspopup="dialog" aria-controls="searchDialog" aria-keyshortcuts="Control+K">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.4" cy="10.4" r="6.7"/><path d="m15.4 15.4 5.1 5.1"/></svg>
+      </button>
+      <button type="button" class="ghost-btn nav-symbol" id="homePaletteBtn" popovertarget="homePalettes" aria-label="首页配色" title="首页配色">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 1 0-9 10c1.9 0 2.5-1.4 1.6-2.8-.9-1.5 0-3.2 1.8-3.2H17a4 4 0 0 0 4-4Z"/><g fill="currentColor" stroke="none"><circle cx="7" cy="11" r="1.3"/><circle cx="10" cy="7" r="1.3"/><circle cx="15" cy="7.7" r="1.3"/></g></svg>
+      </button>
+      <button class="ghost-btn nav-symbol" id="homeThemeBtn" aria-label="切换到夜读" title="切换到夜读">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M19.8 14.5a8.4 8.4 0 0 1-10.4-11 8.7 8.7 0 1 0 10.4 11Z"/><g class="sun"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+      </button>
+      <button class="ghost-btn" id="moreBtn" title="更多">⋯</button>
+    </nav>
+
+    <div id="homePalettes" class="home-palettes" popover>
+        <fieldset aria-label="日间配色">
+          <label><input type="radio" name="homePalette" value="xuan"><span>宣纸</span></label>
+          <label><input type="radio" name="homePalette" value="rose"><span>浅绯</span></label>
+          <label><input type="radio" name="homePalette" value="wisteria"><span>藤紫</span></label>
+          <label><input type="radio" name="homePalette" value="mono" checked><span>黑白刊物</span></label>
+          <label><input type="radio" name="homePalette" value="lake"><span>湖蓝</span></label>
+          <label><input type="radio" name="homePalette" value="sand"><span>砂陶</span></label>
+          <label><input type="radio" name="homePalette" value="jade"><span>青瓷</span></label>
+          <label><input type="radio" name="homePalette" value="honey"><span>蜜杏</span></label>
+        </fieldset>
+    </div>
+    <div class="headmenu" id="headMenu">
+      <label class="headmenu-choice">显示首页书皮<input id="showHomeCover" type="checkbox"></label>
+      <button data-act="drafts">找回本机草稿</button>
+      <button data-act="trash">回收站</button>
+      <button data-act="backup" title="备份正文和插图。迁移版本历史时请复制整个稿件目录。">立即备份</button>
+      <div class="headmenu-info" id="headInfo"></div>
+    </div>
+  </header>
+
+  <main class="home-main" id="homeMain">
+    <div class="home-grip" data-edge="left" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="homeMain" aria-label="调整书房左边界" title="拖动调整书房宽度 · 方向键微调 · 双击恢复默认"></div>
+    <div class="home-grip" data-edge="right" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="homeMain" aria-label="调整书房右边界" title="拖动调整书房宽度 · 方向键微调 · 双击恢复默认"></div>
+    <div class="home-cols">
+      <!-- 左：日记 -->
+      <section class="block diary-block">
+        <div class="block-head">
+          <div class="block-heading">
+            <h2><a href="#/diary" id="toDiaryView" aria-label="全部日记" title="全部日记">日记</a></h2><span class="count" id="homeDiaryCount"></span>
+          </div>
+          <span class="spacer"></span>
+          <button class="ghost-btn nav-symbol" id="homeToday" aria-label="写今天的日记" title="写今天的日记">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1.3-5.1L16.5 3.7a1.6 1.6 0 0 1 2.3 0l1.5 1.5a1.6 1.6 0 0 1 0 2.3L9.1 18.7 4 20Zm10.5-14.3 3.8 3.8"/></svg><span id="homeTodayLabel">写今天</span>
+          </button>
+        </div>
+
+        <div class="cal">
+          <div class="cal-head">
+            <div class="month-summary">
+              <span class="cal-title" id="calTitle">—</span>
+              <span class="cal-sum" id="calSum"></span>
+            </div>
+            <button class="cal-nav" id="calPrev" title="上个月">‹</button>
+            <button class="cal-nav" id="calNext" title="下个月">›</button>
+          </div>
+          <div class="cal-week">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <a class="old-page" id="oldPage" hidden></a>
+      </section>
+
+      <!-- 右：创作 -->
+      <section class="block works-block">
+        <div class="block-head">
+          <div class="block-heading">
+            <h2>创作</h2><span class="count" id="workCount"></span>
+          </div>
+          <span class="spacer"></span>
+          <button class="ghost-btn nav-symbol" id="toBooksView" aria-label="全部创作" title="全部创作">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="4" height="15" rx=".8"/><rect x="8" y="4" width="4" height="16" rx=".8"/><path d="m14 6 3.6-1 4 14-3.6 1zM4 16.5h2m3 0h2"/></svg>
+          </button>
+          <button class="ghost-btn nav-symbol" id="newWorkBtn" aria-label="新建创作" title="新建创作">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15m-7.5-7.5h15"/></svg>
+          </button>
+        </div>
+
+        <div class="spines" id="spines"></div>
+        <a id="resumeBook" class="resume-link" hidden><span></span></a>
+      </section>
+
+    </div>
+  </main>
+
+</div>
+
+<!-- ══════════════ 日记总览 ══════════════ -->
+<div class="view" id="diaryView">
+  <header class="home-head">
+    <div class="shared-brand"></div>
+    <nav class="head-nav">
+      <button class="ghost-btn overview-back" id="dvHome"><span aria-hidden="true">←</span> 返回书房</button>
+    </nav>
+  </header>
+
+  <main class="ov-main">
+    <div class="overview-heading">
+      <h1>日记</h1>
+      <button class="btn" id="dvToday">写今天的日记</button>
+    </div>
+    <section class="ov-cal">
+      <div class="cal-head">
+        <span class="cal-title" id="dvTitle">—</span>
+        <button class="cal-title" id="dvMonthToggle" aria-controls="dvGrid" hidden></button>
+        <span class="cal-sum" id="dvSum"></span>
+        <span class="cal-spacer"></span>
+        <button class="cal-nav" id="dvPrev" title="上个月">‹</button>
+        <button class="cal-nav" id="dvNext" title="下个月">›</button>
+      </div>
+      <div class="cal-week">
+        <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+      </div>
+      <div class="cal-grid" id="dvGrid"></div>
+    </section>
+
+    <section class="ov-list" aria-label="本月日记">
+      <ul class="recent-list" id="dvList"></ul>
+      <p class="overview-total" id="diaryTotal"></p>
+    </section>
+  </main>
+</div>
+
+<!-- ══════════════ 创作总览 ══════════════ -->
+<div class="view" id="booksView">
+  <header class="home-head">
+    <div class="shared-brand"></div>
+    <nav class="head-nav">
+      <button class="ghost-btn overview-back" id="bvHome"><span aria-hidden="true">←</span> 返回书房</button>
+    </nav>
+  </header>
+
+  <main class="ov-main">
+    <div class="overview-heading">
+      <h1>创作</h1>
+      <button class="btn" id="bvNew">新建创作</button>
+    </div>
+    <div class="book-grid" id="bookGrid"></div>
+    <p class="overview-total" id="worksTotal"></p>
+  </main>
+</div>
+
+<!-- ══════════════ 写作台 ══════════════ -->
+<div class="view" id="desk">
+  <div class="desk-app" id="deskApp">
+
+    <aside class="rail" id="rail">
+      <div class="rail-head">
+        <div class="shared-brand"></div>
+        <button class="ghost-btn nav-symbol" id="backHomeBtn" aria-label="返回书房" title="返回书房"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M10 20v-7h4v7"/></svg></button>
+      </div>
+
+      <button class="today-btn" id="todayBtn">
+        <span class="plus">＋</span><span id="todayBtnLabel">今天</span>
+      </button>
+
+      <div id="workScope" class="rail-views" hidden role="group" aria-label="目录范围">
+        <div class="scope-options">
+          <button id="railAll" aria-pressed="true">全部目录</button>
+          <button id="railCurrent" aria-pressed="false">本篇目录</button>
+        </div>
+      </div>
+      <nav class="rail-scroll" aria-label="文稿目录">
+        <div id="diaryPane">
+          <section class="rail-calendar" aria-label="日记月历">
+            <div class="cal-head">
+              <strong id="railMonth"></strong><span class="cal-spacer"></span>
+              <button class="cal-nav" id="railPrev" aria-label="上个月">‹</button>
+              <button class="cal-nav" id="railNext" aria-label="下个月">›</button>
+            </div>
+            <div class="cal-week" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+            <div class="cal-grid" id="railGrid"></div>
+          </section>
+          <div class="month-label" id="railDay"></div>
+          <div id="diaryList"></div>
+        </div>
+
+        <div id="worksPane" hidden>
+          <div id="workList"></div>
+        </div>
+      </nav>
+
+      <footer id="railFooter">
+        <div class="doc-status">
+          <span class="save-state" id="saveState" role="status"><i class="dot"></i>已保存</span>
+          <span class="wc" id="wc">0 字</span>
+        </div>
+      </footer>
+      <div class="rail-grip" id="railGrip" title="拖动调整目录宽度"></div>
+    </aside>
+
+    <main class="stage">
+      <header class="topbar">
+        <div class="top-status">
+          <button class="icon-btn only-mobile" id="openRailBtn" aria-label="目录">☰</button>
+        </div>
+
+        <div class="writing-controls">
+          <div class="fmt-group fmt-history" role="group" aria-label="编辑历史">
+            <button id="undoBtn" title="撤销 Ctrl+Z" aria-label="撤销 Ctrl+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-5 5 5 5 M5 10h8a6 6 0 0 1 6 6v2"/></svg></button>
+            <button id="redoBtn" title="重做 Ctrl+Shift+Z" aria-label="重做 Ctrl+Shift+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5 M19 10h-8a6 6 0 0 0-6 6v2"/></svg></button>
+          </div>
+          <button class="icon-btn" id="fmtToggle" aria-controls="fmtBar" aria-expanded="false" title="排版" aria-label="排版">Aa</button>
+        <div class="topbar-tools">
+          <div class="fmtbar" id="fmtBar" role="group" aria-label="正文格式">
+            <button id="formatOverflow" popovertarget="formatExtra" aria-label="更多排版工具" title="更多排版工具" hidden>格式</button>
+            <div id="formatExtra" class="format-extra"></div>
+            <button id="pinFormat" aria-label="固定排版工具栏" title="固定排版工具栏" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-2 4v4l3 4H7l3-4V7z M12 15v6"/></svg></button>
+            <div class="fmt-group" role="group" aria-label="字体与字号">
+              <label class="fmt-select"><select id="fontSelect" aria-label="字体" title="字体">
+                <option value="song">宋体</option>
+                <option value="ysong">思源宋体</option>
+                <option value="zhisong">霞鹜致宋</option>
+                <option value="kinghwa">京华老宋体</option>
+                <option value="huiwen">汇文明朝体</option>
+                <option value="kai">楷体</option>
+                <option value="kongshankai">汉仪空山楷</option>
+                <option value="hwzhengkai">汇文正楷</option>
+                <option value="chillkai">寒蝉正楷体</option>
+                <option value="wenkai">霞鹜文楷</option>
+                <option value="fang">仿宋</option>
+                <option value="hei">黑体</option>
+                <option value="yhei">思源黑体</option>
+                <option value="deng">等线</option>
+                <option value="yahei">微软雅黑</option>
+                <option value="zhong">华文中宋</option>
+              </select></label>
+              <label class="fmt-select"><select id="fzVal" aria-label="字号" title="字号"></select></label>
+            </div>
+            <div class="fmt-group" role="group" aria-label="文字样式">
+              <button data-cmd="bold" title="加粗 Ctrl+B" aria-label="加粗 Ctrl+B"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h6a4 4 0 0 1 0 8H7z M7 12h7a4 4 0 0 1 0 8H7z"/></svg></button>
+              <button data-cmd="italic" title="斜体 Ctrl+I" aria-label="斜体 Ctrl+I"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h8 M6 20h8 M15 4 9 20"/></svg></button>
+              <button data-cmd="underline" title="下划线 Ctrl+U" aria-label="下划线 Ctrl+U"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v7a6 6 0 0 0 12 0V4 M4 21h16"/></svg></button>
+            </div>
+            <div class="fmt-group" role="group" aria-label="格式刷与纸墨">
+              <button id="formatBrush" aria-label="格式刷" aria-pressed="false" title="格式刷：选取样本文字，再刷目标文字（Esc 取消）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="14" height="7" rx="2"/><path d="M17 6h3v7l-8 2v3"/><rect x="10" y="17" width="4" height="5" rx="1"/></svg></button>
+              <button id="paperBtn" popovertarget="paperMenu" title="写作页纸墨配色"><i aria-hidden="true"></i>纸墨配色</button>
+            </div>
+            <div class="fmt-group" data-compact-menu role="group" aria-label="段落格式">
+              <label class="fmt-select"><select id="blockSelect" aria-label="段落样式" title="段落样式">
+                <option value="0">正文</option><option value="2">节</option><option value="3">小小节</option><option value="4">更小节</option>
+              </select></label>
+              <label class="fmt-select line-picker"><span id="lineCaption" aria-hidden="true">行距</span><select id="lineSelect" aria-label="段落行距" title="段落行距（随稿保存）"><option value="">跟随阅读设置</option></select></label>
+              <label class="fmt-select"><select id="spacingSelect" aria-label="段前段后距" title="段前段后距（随稿保存）">
+                <option value="">段距</option>
+                <optgroup label="段前距"></optgroup><optgroup label="段后距"></optgroup>
+                <option value="reset">恢复默认段落排版</option>
+              </select></label>
+              <label class="fmt-select"><select id="alignSelect" aria-label="段落对齐" title="段落对齐"><option value="">对齐</option><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option><option value="justify">两端对齐</option></select></label>
+            </div>
+            <div class="fmt-group" data-compact-menu role="group" aria-label="引用、列表与更多格式">
+              <button data-block="quote" title="引用 Ctrl+Shift+B" aria-label="引用 Ctrl+Shift+B"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6H4v7h5c0 3-2 4-4 5 M21 6h-6v7h5c0 3-2 4-4 5"/></svg></button>
+              <label class="fmt-select fmt-list" title="列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12 M8 12h12 M8 18h12 M3 6h.5 M3 12h.5 M3 18h.5"/></svg><select id="listSelect" aria-label="列表"><option value="">列表</option><option value="ul">无序列表</option><option value="ol">有序列表</option></select></label>
+              <label class="fmt-select"><select id="moreFormat" aria-label="更多格式"><option value="">更多</option><option value="image">插入图片…</option><option value="strike">删除线</option><option value="clear">清除格式</option><option value="hr">分隔线</option></select></label>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="searchBtn" aria-label="搜索" title="搜索（Ctrl+K）" aria-haspopup="dialog" aria-controls="searchDialog" aria-keyshortcuts="Control+K"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.4" cy="10.4" r="6.7"/><path d="m15.4 15.4 5.1 5.1"/></svg></button>
+          <button class="icon-btn" id="focusBtn" title="全屏专注写作" aria-label="进入专注模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+          <button class="icon-btn" id="deskMore" popovertarget="deskMoreMenu" title="更多写作操作" aria-label="更多写作操作">⋯</button>
+          <div id="deskMoreMenu" class="desk-menu" popover aria-label="更多写作操作">
+            <button id="reviewOpen" type="button">读稿批注</button>
+            <button class="icon-btn" id="histBtn" title="历史版本" aria-label="历史版本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5v5h5M4 10a8 8 0 1 1 .8 6.2M12 7.5v5l3.4 2"/></svg>历史版本</button>
+            <button class="icon-btn" id="srcBtn" title="切换 Markdown 源码与排版视图">源码</button>
+            <button class="icon-btn" id="aaBtn" aria-controls="aaPanel" title="写作偏好" aria-label="写作偏好"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6m4 0h6 M4 17h10m4 0h2 M10 4v6 M16 14v6"/></svg>写作偏好</button>
+            <button class="icon-btn" id="imageExportBtn" title="导出图片" aria-label="导出图片" aria-haspopup="dialog" aria-controls="cardDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg>导出图片</button>
+            <button class="icon-btn" id="exportBtn" title="导出文稿" aria-label="导出文稿" aria-haspopup="dialog" aria-controls="exportDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg>导出文稿</button>
+            <button class="icon-btn" id="toolBtn" title="写作工具" aria-label="写作工具"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2"/></svg>写作工具</button>
+          </div>
+        </div>
+      </header>
+      <div id="paperMenu" class="paper-menu" popover aria-label="写作页纸墨配色">
+        <p class="ink-heading">写作页纸墨配色</p><div id="deskPapers" class="ink-swatches"></div>
+      </div>
+      <div id="formatPalette" class="paper-menu" popover="manual" role="group" aria-label="选段纸墨配色">
+        <p class="ink-heading">选段纸墨配色</p><div id="selectionPapers" class="ink-swatches"></div>
+        <button type="button" class="ink-inherit" id="inheritPaper">跟随稿纸</button>
+      </div>
+      <div class="paper" id="paper">
+        <div class="src-tip">Markdown 源码 · 这就是硬盘上那个 .md 文件</div>
+        <div id="bookPages" tabindex="-1"><article class="doc">
+          <header id="docHead"><h1 id="docTitle" title="双击改标题"></h1><div class="doc-meta" id="docMeta"></div></header>
+          <div id="doc" class="chapter-body" contenteditable="true" role="textbox" aria-label="正文" aria-multiline="true" spellcheck="false"></div>
+        </article></div>
+        <label class="paragraph-handle" id="paragraphHandle" title="转换为段落样式" hidden>
+          <span aria-hidden="true">≡</span><select id="paragraphStyle" aria-label="转换为段落样式">
+            <optgroup label="转换为"><option value="0">正文</option><option value="2">一级小节</option><option value="3">二级小节</option><option value="4">三级小节</option></optgroup>
+          </select>
+        </label>
+        <pre class="src-view" id="srcView"></pre>
+      </div>
+
+      <footer id="stageFooter"></footer>
+      <button class="doc-grip left" id="docGripL" aria-label="左侧正文宽度手柄" title="拖动或用左右方向键调整正文宽度"></button>
+      <button class="doc-grip right" id="docGripR" aria-label="右侧正文宽度手柄" title="拖动或用左右方向键调整正文宽度"></button>
+      <div class="doc-wid" id="docWidTip" hidden></div>
+      <button class="focus-exit" id="focusExit" title="退出专注，返回当前稿件（Esc）">退出专注</button>
+    </main>
+
+    <div class="aa-panel" id="aaPanel" role="group" aria-label="写作偏好">
+      <h3 class="prefs-heading">写作偏好</h3>
+      <div class="aa-row">
+        <div class="aa-label">阅读首行缩进</div>
+        <div class="seg" id="indentSeg">
+          <button data-v="on" class="on">两字</button>
+          <button data-v="off">无</button>
+        </div>
+      </div>
+
+      <div class="aa-row">
+        <label class="aa-label" for="columnMode">正文行宽</label>
+        <select class="aa-select" id="columnMode">
+          <option value="manual">手动宽度</option>
+          <option value="comfort">每行约 40 字（随字号调整）</option>
+        </select>
+      </div>
+      <div class="aa-row">
+        <label class="aa-label" for="readingLine">默认阅读行距</label><select id="readingLine"></select>
+      </div><div class="aa-row">
+        <div class="aa-label">沉浸</div>
+        <div class="seg" id="immerseSeg">
+          <button data-v="off" class="on">关</button>
+          <button data-v="para">段落聚焦</button>
+          <button data-v="type">打字机</button>
+        </div>
+      </div>
+      <div class="aa-row">
+        <div class="aa-label">每日目标 <b id="goalVal">500</b> 字</div>
+        <input type="range" id="goalRange" min="100" max="3000" step="100" value="500">
+      </div>
+    </div>
+
+    <div class="toolmenu" id="toolMenu">
+      <button data-tool="check">校对…</button>
+      <button data-tool="name">起名…</button>
+      <button data-tool="cast">人物…</button>
+      <button data-tool="idea">灵感…</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════ 弹层 ══════════════ -->
+<dialog id="avatarDialog" aria-labelledby="avatarTitle">
+  <form method="dialog" class="avatar-head">
+    <h3 class="dlg-title" id="avatarTitle">选择头像</h3>
+    <button class="avatar-close" aria-label="关闭" title="关闭">×</button>
+  </form>
+  <div class="avatar-import">
+    <button type="button" class="btn" id="avatarUpload"><img id="avatarThumb" width="28" height="28" alt="" hidden>选择本地照片…</button>
+    <small>JPEG、PNG 或 WebP · 仅保存在当前浏览器</small>
+    <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
+    <span role="status" id="avatarMessage"></span>
+  </div>
+  <div class="dlg-foot"><button class="btn" type="button" id="avatarReset">移除头像</button></div>
+</dialog>
+
+<dialog id="coverDialog" aria-labelledby="coverTitle">
+  <form method="dialog">
+    <div class="dlg-head"><h3 class="dlg-title" id="coverTitle">选书衣</h3></div>
+    <div class="cover-choices" id="coverChoices"></div>
+    <div class="dlg-foot"><button class="btn">关闭</button></div>
+  </form>
+</dialog>
+
+<dialog id="workDialog">
+  <form method="dialog" id="workForm">
+    <div class="dlg-head">
+      <h3 class="dlg-title">新建创作</h3>
+      <p class="dlg-sub">每个创作就是一个文件夹，章节是里面的 .md 文件。</p>
+    </div>
+    <div class="dlg-body">
+      <input class="text-input" id="workName" placeholder="输入作品名称" maxlength="40" autocomplete="off">
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" value="cancel" formnovalidate>取消</button>
+      <button class="btn primary" value="ok" id="workOk">建立</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="readingDialog" aria-labelledby="readingTitle">
+  <div class="dlg-head">
+    <h3 class="dlg-title" id="readingTitle">保留这段拼音吗？</h3>
+    <p class="dlg-sub">输入法结束了选字。保留会把「<span id="readingText"></span>」写进正文。</p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="readingUndo" autofocus>恢复输入前的原文</button>
+    <button class="btn primary" id="readingKeep">保留拼音</button>
+  </div>
+</dialog>
+
+<dialog id="draftDialog">
+  <div class="dlg-head"><h3 class="dlg-title">找回本机草稿</h3></div>
+  <div class="dlg-body">
+    <select class="text-input" id="draftList" aria-label="选择草稿"></select>
+    <textarea class="text-input" id="draftText" rows="12" readonly aria-label="可复制的草稿全文"></textarea>
+  </div>
+  <div class="dlg-foot"><button class="btn" id="draftRemove">删除本机副本</button><button class="btn" id="draftClose">关闭</button></div>
+</dialog>
+
+<input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<div id="imageOutline" hidden aria-label="插图大小">
+  <button type="button" data-corner="nw" aria-label="左上角缩放"></button>
+  <button type="button" data-corner="ne" aria-label="右上角缩放"></button>
+  <button type="button" data-corner="sw" aria-label="左下角缩放"></button>
+  <button type="button" data-corner="se" aria-label="右下角缩放"></button>
+</div>
+<div id="imageTools" role="group" aria-label="插图工具" hidden>
+  <output id="imageSize" aria-label="显示宽度"></output>
+  <select id="imageFrame" aria-label="插图边框">
+    <option value="none">无边框</option><option value="thin">细实线</option>
+    <option value="thick">粗实线</option><option value="dashed">虚线</option>
+  </select>
+  <button type="button" id="imageReset">原始大小</button>
+</div>
+<dialog id="histDialog">
+  <div class="dlg-head">
+    <h3 class="dlg-title">历史版本</h3>
+    <p class="dlg-sub">每次保存前，被覆盖掉的旧稿都会留一份在这里，最多留 40 版。</p>
+  </div>
+  <div class="dlg-body hist-body">
+    <div class="hist-list" id="histList"></div>
+    <div class="hist-pane"><div class="doc hist-preview" id="histPreview"></div></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="histClose">关闭</button>
+    <button class="btn primary" id="histRestore" disabled>恢复这一版</button>
+  </div>
+</dialog>
+
+<dialog id="searchDialog" aria-labelledby="searchTitle">
+  <div class="dlg-head">
+    <h3 class="dlg-title" id="searchTitle">搜索</h3>
+  </div>
+  <div class="dlg-body">
+    <label class="search-scope">搜索范围<select id="searchScope" class="text-input"><option value="">所有文章</option></select></label>
+    <input class="text-input" id="searchInput" aria-label="搜索字句" placeholder="输入一两个字或一句话…" autocomplete="off">
+    <div class="search-results" id="searchResults"></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="searchClose">关闭</button>
+    <button class="btn" id="findOpen">查找替换</button>
+  </div>
+</dialog>
+
+<dialog id="manuscriptBusy" aria-labelledby="manuscriptBusyText">
+  <div class="dlg-body" role="status" id="manuscriptBusyText">正在核对稿件…</div>
+</dialog>
+<dialog id="findDialog">
+  <div class="dlg-head">
+    <h3 class="dlg-title">查找替换</h3>
+    <p class="dlg-sub">每篇替换前都会留一份历史版本。</p>
+  </div>
+  <div class="dlg-body">
+    <label class="aa-label" for="findInput">查找原文</label>
+    <input class="text-input" id="findInput" placeholder="要查找的内容" autocomplete="off">
+    <label class="aa-label" for="replaceInput">替换为</label>
+    <input class="text-input" id="replaceInput" placeholder="留空即删除原文" autocomplete="off">
+    <p id="findResult" role="status"></p>
+    <div class="find-scope" role="radiogroup" aria-label="替换范围">
+      <label><input type="radio" name="findScope" value="doc"> <span id="findDocLabel">当前篇</span></label>
+      <label><input type="radio" name="findScope" value="selected"> 选择章节</label>
+      <label><input type="radio" name="findScope" value="work"> 整部作品</label>
+      <label><input type="radio" name="findScope" value="all"> 整个书房</label>
+    </div>
+    <div id="findChapters" role="group" aria-label="选择要替换的章节" hidden></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="findClose">关闭</button>
+    <button class="btn primary" id="findRun">全部替换</button>
+  </div>
+</dialog>
+
+<dialog id="trashDialog">
+  <div class="dlg-head">
+    <h3 class="dlg-title">回收站</h3>
+    <p class="dlg-sub">删掉的东西都在这儿，随时能捡回来。</p>
+  </div>
+  <div class="dlg-body">
+    <div class="trash-list" id="trashList"></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="trashClose">关闭</button>
+  </div>
+</dialog>
+
+<dialog id="exportDialog">
+  <div class="dlg-head">
+    <h3 class="dlg-title">导出文稿</h3>
+    <p class="dlg-sub" id="exportSub">存成文件拿走，格式干净</p>
+  </div>
+  <div class="dlg-body">
+    <button class="btn" id="cardExport" type="button">当前篇章排成图片…</button>
+    <div class="aa-label">文稿导出范围</div>
+    <div class="seg" id="expScope">
+      <button data-v="doc" class="on">当前这一篇</button>
+      <button data-v="selected">选择章节</button>
+      <button data-v="work">整个创作</button>
+    </div>
+    <div id="expChapters" role="group" aria-label="选择要导出的章节" hidden></div>
+    <label id="expMaterialsRow" hidden><input type="checkbox" id="expMaterials"> 附带创作资料</label>
+    <div class="aa-label" style="margin-top:16px">格式</div>
+    <div class="seg" id="expFormat">
+      <button data-v="md" class="on">Markdown</button>
+      <button data-v="docx">Word</button>
+      <button data-v="pdf">PDF</button>
+      <button data-v="html">HTML</button>
+      <button data-v="txt">纯文本</button>
+    </div>
+    <div id="exportLayoutRow" hidden>
+      <label class="aa-label" for="exportLayout">交稿版式</label>
+      <select id="exportLayout" aria-describedby="layoutHint"><option value="standard">标准交稿 · 统一四号</option><option value="manuscript">保留稿件排版</option></select>
+      <p id="layoutHint" class="dlg-sub"></p>
+      <button class="btn" id="previewExport" type="button">预览样张</button>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="exportClose">关闭</button>
+    <button class="btn primary" id="exportRun">下载</button>
+  </div>
+</dialog>
+
+<dialog id="cardDialog" aria-labelledby="cardHeading">
+  <header class="card-bar"><h3 id="cardHeading">排成图片</h3><span id="cardScope"></span><button class="btn" id="cardPeek" hidden>看预览</button><button class="avatar-close" id="cardClose" aria-label="关闭">×</button></header>
+  <canvas id="cardMiniPreview" aria-hidden="true" hidden></canvas>
+  <div class="card-workbench">
+    <div class="card-left">
+      <section class="card-stage" aria-label="成图预览">
+        <canvas id="cardCanvas" width="1080" height="1350" aria-label="图片预览"></canvas>
+        <div id="cardBodyBox" hidden aria-hidden="true"><i data-edge="left"></i><i data-edge="right"></i></div>
+        <nav id="cardPager" aria-label="预览操作"><button id="cardPrev" aria-label="上一张">‹</button><span id="cardCount" aria-live="polite"></span><button id="cardNext" aria-label="下一张">›</button><button id="cardZoom">放大</button><button id="cardStartEdit" aria-controls="cardEdit" aria-expanded="false">改文字</button></nav>
+      </section>
+      <section id="cardEdit" aria-label="改文字" hidden>
+        <div class="card-edit-head"><span id="cardEditScope"></span><div class="card-breaks"><button class="btn" id="cardParagraph">分段</button><button class="btn" id="cardBlank">插入空行</button></div></div>
+        <textarea id="cardExcerpt" aria-label="摘录正文" rows="5"></textarea>
+        <div class="card-edit-actions"><button id="cardToSource">选中文字移到出处</button><button id="cardRestore">恢复原文</button></div>
+      </section>
+    </div>
+    <section class="card-options" aria-label="图片设置">
+      <fieldset><legend>版式</legend><div id="cardTemplates">
+        <button data-style="diary" aria-pressed="true"><i aria-hidden="true"></i>日记页</button>
+        <button data-style="slip" aria-pressed="false"><i aria-hidden="true"></i>竖笺</button>
+        <button data-style="excerpt" aria-pressed="false"><i aria-hidden="true"></i>书摘页</button>
+      </div></fieldset>
+      <fieldset><legend>画幅</legend><div id="cardShape" class="seg">
+        <button data-shape="auto" aria-pressed="true">自适应</button><button data-shape="square" aria-pressed="false">方形</button><button data-shape="custom" aria-pressed="false">自定义</button>
+      </div>
+        <div id="cardRatio" hidden>
+          <div class="card-ratio-fields"><label>宽<input id="cardRatioW" type="number" min="1" max="9999" value="3"></label><span aria-hidden="true">∶</span><label>高<input id="cardRatioH" type="number" min="1" max="9999" value="4"></label></div>
+          <small id="cardRatioError" hidden>请输入正整数，宽高比可从 1∶3 到 3∶1</small>
+          <div class="card-ratio-slider"><span>窄</span><input id="cardRatioSlide" aria-label="调整画幅宽高比" type="range" min="-200" max="200" step="1"><span>宽</span></div>
+        </div>
+      </fieldset>
+      <details class="card-group" id="cardTypeGroup"><summary>文字排版<small id="cardTypeSummary"></small></summary>
+        <fieldset><legend>字体</legend><div id="cardFonts">
+          <button data-font-key="huiwen" style="font-family:var(--f-huiwen)">汇文明朝</button>
+          <button id="cardSongFont" data-font-key="ysong" style="font-family:var(--f-ysong)">思源宋体</button>
+          <button data-font-key="wenkai" style="font-family:var(--f-wenkai)">霞鹜文楷</button>
+          <button data-font-key="kinghwa" style="font-family:var(--f-kinghwa)">京华老宋</button>
+          <button data-font-key="zhisong" style="font-family:var(--f-zhisong)">霞鹜致宋</button>
+          <button data-font-key="kai" style="font-family:var(--f-kai)">楷体</button>
+          <button data-font-key="kongshankai" style="font-family:var(--f-kongshankai)">汉仪空山楷</button>
+          <button data-font-key="hwzhengkai" style="font-family:var(--f-hwzhengkai)">汇文正楷</button>
+          <button data-font-key="chillkai" style="font-family:var(--f-chillkai)">寒蝉正楷体</button>
+          <button data-font-key="zhong" style="font-family:var(--f-zhong)">华文中宋</button>
+        </div></fieldset>
+        <div class="card-spacing">
+          <label>纸边<select id="cardMargin"><option value="narrow">窄</option><option value="standard" selected>适中</option><option value="wide">宽</option></select></label>
+          <label>首行<select id="cardIndent"><option value="original">随原文</option><option value="0">顶格</option><option value="2">缩进两字</option></select></label>
+          <div class="card-type-size" role="group" aria-label="正文字号"><span>字号</span><button class="btn" id="cardSmaller" aria-label="减小正文字号">−</button><output id="cardSizeLabel">80%</output><button class="btn" id="cardLarger" aria-label="增大正文字号">＋</button></div>
+          <label id="cardAlignRow">对齐<select id="cardAlign"><option value="justify">两端对齐</option><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option></select></label>
+          <label><span id="cardLineLabel">行距</span><select id="cardLeading"><option value="0.84">紧凑</option><option value="1" selected>标准</option><option value="1.22">舒展</option></select></label>
+          <label>段距<select id="cardGap"><option value="0">无</option><option value="0.44" selected>标准</option><option value="1">宽</option></select></label>
+        </div>
+        <details id="cardBodyPosition" class="card-position" hidden>
+          <summary>正文位置</summary>
+          <small>拖动预览中的正文框，拉动侧边可改行宽。设置用于各页。</small>
+          <div class="card-spacing">
+            <label>行宽<input id="cardBodyWidth" type="range" min="30" max="100" step="0.1" value="100"></label>
+            <label>左右<input id="cardBodyX" type="range" min="-100" max="100" step="0.1" value="0"></label>
+            <label>上下<input id="cardBodyY" type="range" min="-100" max="100" step="0.1" value="0"></label>
+          </div>
+          <button type="button" id="cardBodyReset" class="btn">复位正文</button>
+        </details>
+      </details>
+      <details class="card-group" id="cardPaperGroup"><summary>纸墨<small><i id="cardPaperChip" aria-hidden="true"></i><span id="cardPaperSummary"></span></small></summary>
+        <div id="cardPapers"></div>
+        <div class="card-ink-row"><label for="cardInk">字色</label><input type="color" id="cardInk"><button class="btn" id="cardResetInk">恢复配套字色</button></div>
+      </details>
+      <details class="card-group" id="cardPhotoGroup"><summary>配图<small id="cardPhotoSummary"></small></summary>
+        <div class="card-photo-row"><select id="cardPhoto" aria-label="选用本篇插图"></select><button class="btn" id="cardUpload">选本机照片…</button></div>
+        <input type="file" id="cardFile" accept="image/jpeg,image/png,image/webp" hidden>
+        <div id="cardCropRow" hidden>
+          <label>图片位置<select id="cardPlacement"><option value="inline">文内配图</option><option value="background">整页衬底</option><option value="free">居中移动</option><option value="banner" id="cardBannerOption">下方横幅</option></select></label>
+          <label id="cardTextYRow" hidden>文字上下<input type="range" id="cardTextY" min="0" max="100" value="80"></label>
+          <div id="cardFreeControls" hidden>
+            <label>图片宽度<input type="range" id="cardPhotoWidth" min="10" max="90" value="45"></label>
+            <label>纵向位置<input type="range" id="cardPhotoY" min="0" max="100" value="50"></label>
+            <button class="btn" id="cardPhotoReset">居中并恢复大小</button>
+          </div>
+          <div id="cardCropControls">
+          <label>放大<input type="range" id="cardPhotoZoom" min="100" max="250" value="100"></label>
+          <label>左右取景<input type="range" id="cardCrop" min="0" max="100" value="50"></label>
+          <label>上下取景<input type="range" id="cardCropY" min="0" max="100" value="50"></label>
+          </div>
+          <label>模糊<input type="range" id="cardBlur" min="0" max="24" value="0"></label>
+          <label id="cardShadeRow" hidden>正文衬色<input type="checkbox" id="cardShade" checked></label>
+          <label id="cardOpacityRow" hidden>图片浓度<input type="range" id="cardOpacity" min="10" max="100" value="32"></label>
+          <small id="cardPhotoHint">可在预览中拖动取景，放大后可移动的范围更大。</small>
+        </div>
+      </details>
+      <details class="card-group" id="cardCredits"><summary>篇名与落款</summary>
+        <label>篇名<input id="cardTitle" placeholder="可留空"></label>
+        <details class="card-position" id="cardTitlePosition"><summary>调整篇名位置</summary>
+          <label>左右<input aria-label="篇名左右" id="cardTitleX" type="range" min="-100" max="100" value="0"></label>
+          <label>上下<input aria-label="篇名上下" id="cardTitleY" type="range" min="-100" max="100" value="0"></label>
+          <button class="btn" id="cardTitleReset">恢复篇名位置</button>
+        </details>
+        <div class="card-date-row"><label for="cardDate">日期</label><span class="card-date-field">
+          <input id="cardDate" type="date"><button type="button" class="btn" id="cardPickDate" aria-label="选择日期" hidden>选择日期</button>
+        </span></div>
+        <label>日期写法<select id="cardDateFormat"><option value="auto">随版式</option><option value="numeric">数字年月日</option><option value="written">中文日期</option><option value="hidden">隐藏</option></select></label>
+        <details class="card-position" id="cardDatePosition"><summary>调整日期位置</summary>
+          <label>左右<input aria-label="日期左右" id="cardDateX" type="range" min="-100" max="100" value="0"></label>
+          <label>上下<input aria-label="日期上下" id="cardDateY" type="range" min="-100" max="100" value="0"></label>
+          <button class="btn" id="cardDateReset">恢复日期位置</button>
+        </details>
+        <label>署名<input id="cardAuthor" placeholder="可留空"></label>
+        <details class="card-position" id="cardAuthorPosition"><summary>调整署名位置</summary>
+          <label>左右<input aria-label="署名左右" id="cardAuthorX" type="range" min="-100" max="100" value="0"></label>
+          <label>上下<input aria-label="署名上下" id="cardAuthorY" type="range" min="-100" max="100" value="0"></label>
+          <button class="btn" id="cardAuthorReset">恢复署名位置</button>
+        </details>
+        <label>出处<input id="cardSource" placeholder="可留空"></label>
+        <details class="card-position" id="cardSourcePosition"><summary>调整出处位置</summary>
+          <label>左右<input aria-label="出处左右" id="cardSourceX" type="range" min="-100" max="100" value="0"></label>
+          <label>上下<input aria-label="出处上下" id="cardSourceY" type="range" min="-100" max="100" value="0"></label>
+          <button class="btn" id="cardSourceReset">恢复出处位置</button>
+        </details>
+      </details>
+      <button class="btn" id="cardRestart">重新排版</button>
+    </section>
+  </div>
+  <footer class="card-bar card-export-bar"><span id="cardStatus" role="status"></span>
+    <div class="card-quality"><button id="cardQualityButton" class="btn" popovertarget="cardQualityPanel" aria-label="导出清晰度，高清 2×"><span id="cardQualityLabel">高清 2×</span> ▾</button>
+      <div id="cardQualityPanel" popover><strong>导出清晰度</strong><div id="cardDensity" class="seg"><button data-density="1" aria-pressed="false">标准 1×</button><button data-density="2" aria-pressed="true">高清 2×</button></div><span id="cardQualitySize"></span></div>
+    </div><output id="cardRatioSize"></output><button class="btn" id="cardCopy">复制图片</button><button class="btn primary" id="cardSave">保存 PNG</button></footer>
+</dialog>
+
+<dialog id="cardZoomDialog" aria-label="放大预览"><header class="card-bar"><span id="cardZoomCount"></span><button class="btn" id="cardZoomEdit">编辑文字</button><button class="avatar-close" id="cardZoomClose" aria-label="关闭放大预览">×</button></header><div><canvas aria-label="本张图片大图"></canvas></div></dialog>
+
+<dialog id="previewDialog"><div class="dlg-head"><h3>交稿排版样张</h3>
+<p class="dlg-sub">按所选范围生成 PDF。Word 的分页会随本机字体和打印设置变化。</p></div>
+<iframe id="previewPage" title="交稿样张，从第一页开始"></iframe>
+<div class="dlg-foot"><button id="closePreview" class="btn">返回导出</button></div></dialog>
+
+<dialog id="renameDialog">
+  <div class="dlg-head">
+    <h3 class="dlg-title" id="renameTitle">改名</h3>
+    <p class="dlg-sub" id="renameSub">改的是显示出来的名字</p>
+  </div>
+  <div class="dlg-body">
+    <input class="text-input" id="renameInput" maxlength="60" autocomplete="off">
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="renameClose">取消</button>
+    <button class="btn primary" id="renameRun">确定</button>
+  </div>
+</dialog>
+
+<dialog id="checkDialog">
+  <div class="dlg-head">
+    <h3 class="dlg-title">校对</h3>
+    <p class="dlg-sub" id="checkSub">只查明显的毛病，不做文学判断</p>
+  </div>
+  <div class="dlg-body">
+    <div class="check-list" id="checkList"></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="checkClose">关闭</button>
+  </div>
+</dialog>
+
+<dialog id="nameDialog">
+  <div class="dlg-head">
+    <h3 class="dlg-title">起名</h3>
+    <p class="dlg-sub">点一个名字，插到光标那里</p>
+  </div>
+  <div class="dlg-body">
+    <div class="seg" id="nameKind">
+      <button data-v="person" class="on">人名</button>
+      <button data-v="place">地名</button>
+    </div>
+    <div class="name-grid" id="nameGrid"></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="nameClose">关闭</button>
+    <button class="btn primary" id="nameAgain">换一批</button>
+  </div>
+</dialog>
+
+<dialog id="castDialog">
+  <div class="dlg-head">
+    <h3 class="dlg-title">人物</h3>
+    <p class="dlg-sub" id="castSub">这个创作的人物设定</p>
+  </div>
+  <div class="dlg-body">
+    <div class="cast-list" id="castList"></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="castClose">关闭</button>
+    <button class="btn primary" id="castEdit">编辑人物设定</button>
+  </div>
+</dialog>
+
+<dialog id="ideaDialog">
+  <div class="dlg-head">
+    <h3 class="dlg-title">灵感</h3>
+    <p class="dlg-sub">想到什么随手记一笔，不打断正文</p>
+  </div>
+  <div class="dlg-body">
+    <textarea class="text-input idea-input" id="ideaInput" rows="3" placeholder="一句话就行…"></textarea>
+    <div class="idea-list" id="ideaList"></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" id="ideaClose">关闭</button>
+    <button class="btn primary" id="ideaAdd">记下</button>
+  </div>
+</dialog>
+
+<div class="selpop" id="selPop" role="group" aria-label="选中文字的操作">
+  <button type="button" id="popCard">选段制图</button>
+  <button type="button" id="popCopy" aria-label="复制" title="复制（Ctrl+C）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg></button>
+  <button type="button" id="popPaste" aria-label="粘贴" title="粘贴并替换选中文字（Ctrl+V）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2.5" width="8" height="4" rx="1.5"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 11h8m-8 4h6"/></svg></button>
+  <button type="button" id="popBrush" aria-label="格式刷" title="格式刷"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="14" height="7" rx="2"/><path d="M17 7h3v7l-8 2v3"/><rect x="10" y="17" width="4" height="5" rx="1"/></svg></button>
+  <label class="selpop-font" title="字体"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 18 8.5 5l6 13M5 13h7M16 12l3 3 3-3"/></svg><select id="popFont" aria-label="字体" title="字体"><option value="" hidden>字体</option></select></label>
+  <button type="button" data-cmd="bold" aria-label="加粗" title="加粗（Ctrl+B）"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3" d="M7 4h6a4 4 0 0 1 0 8H7zm0 8h7a4 4 0 0 1 0 8H7z"/></svg></button>
+  <button class="ink-tool" id="popPaperInk" type="button" aria-controls="formatPalette" aria-expanded="false" title="选段纸墨配色" aria-label="选段纸墨配色">纸墨</button>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="toast" id="toast"></div>
+<div class="ctx" id="ctxMenu"></div>
+
+<script src="manuscript.js?v=public-2"></script>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+  <header class="review-bar">
+    <strong id="reviewTitle"></strong>
+    <button id="reviewAdd" disabled title="选中同一章内的一段文字后批注">划线批注</button>
+    <button id="reviewListToggle" aria-controls="reviewList" aria-expanded="false">待改</button>
+    <button id="reviewExit">退出读稿</button>
+  </header>
+  <div class="review-layout">
+    <main id="reviewPages" tabindex="0" aria-label="只读书页"></main>
+    <aside id="reviewList" hidden aria-label="待改批注"></aside>
+  </div>
+  <div id="reviewStatus" role="status"></div>
+</dialog>
+<dialog id="reviewCompose" class="dlg" aria-labelledby="reviewComposeTitle">
+  <div class="dlg-head"><h3 id="reviewComposeTitle">划线批注</h3></div>
+  <div class="dlg-body"><blockquote id="reviewQuote"></blockquote>
+    <label for="reviewText">待改想法</label><textarea id="reviewText" rows="3"></textarea>
+    <p id="reviewError" role="status"></p>
+  </div>
+  <div class="dlg-foot"><button class="btn" id="reviewCancel">取消</button><button class="btn" id="reviewSave">保存批注</button></div>
+</dialog>
+<script src="paper-ink.js?v=public-2"></script>
+<script src="app.js?v=public-2"></script>
+<script src="cards-layout.js?v=public-2"></script>
+<script src="cards.js?v=public-2"></script>
+<script src="review.js?v=public-2"></script>
+</body>
+</html>
