@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>写作台</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><h1>写作台</h1><nav aria-label="稿件类型"><button id="diaries" aria-pressed="true">日记</button><button id="works" aria-pressed="false">作品</button></nav></header>
+<main>
+<aside id="library"><div class="row"><h2 id="section">日记</h2><button id="create">写日记</button></div><div id="list"></div></aside>
+<section id="paper" aria-label="稿纸"><p id="empty">选择或新建一篇稿件。</p>
+<div id="editor" hidden><label for="title">标题</label><input id="title" maxlength="120" autocomplete="off"><label for="body">正文</label><textarea id="body" spellcheck="false"></textarea><footer><span id="count"></span><button id="download">下载 Markdown</button><button id="save">保存</button></footer></div>
+<p id="status" role="status" aria-live="polite"></p></section></main>
+<dialog id="form"><form method="dialog"><h2 id="formTitle"></h2><label id="prompt" for="entry"></label><input id="entry" required maxlength="120"><div class="actions"><button id="cancel" type="button">取消</button><button type="submit">确定</button></div></form></dialog>
+<script src="/app.js"></script></body></html>

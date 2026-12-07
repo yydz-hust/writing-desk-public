@@ -1,0 +1,21 @@
+:root{color-scheme:light dark;--bg:#fff;--ink:#222;--sub:#5d6268;--rule:#dadde1;--soft:#f5f6f7;font:16px/1.6 system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#202124;--ink:#f0f1f2;--sub:#bec2c6;--rule:#4b5054;--soft:#292c2f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+header,main{max-width:74rem;margin:auto;padding:1rem clamp(1rem,4vw,3rem)}
+header,.row,footer,.actions,nav{display:flex;align-items:center;gap:.65rem}
+header{border-bottom:1px solid var(--rule);gap:2rem}
+h1,h2,p{margin:0}h1{font-size:1.25rem}h2{font-size:1.05rem}h3{margin:1rem 0 .3rem;font-size:.98rem;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:minmax(13rem,18rem) minmax(0,1fr);gap:clamp(1rem,4vw,3rem)}
+button,input,textarea{font:inherit;color:inherit}
+button{background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:.3rem .7rem;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+nav button,.item{border-color:transparent}button[aria-pressed=true],.item[aria-current=true]{background:var(--soft);font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.row{justify-content:space-between}#list{margin-top:.75rem;max-height:73vh;overflow:auto}.item{display:block;text-align:left;width:100%;overflow-wrap:anywhere}
+#paper{min-width:0}#empty,#count,#status,label{color:var(--sub)}#empty{padding:2rem 0}label{display:block;font-size:.85rem}
+input,textarea{width:100%;background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:.5rem}
+#title{font-size:1.35rem;margin:.3rem 0 1rem}#body{min-height:48vh;resize:vertical;line-height:1.8;margin:.3rem 0}
+footer{justify-content:flex-end;flex-wrap:wrap}#count{margin-right:auto}#status{min-height:1.6em;margin-top:.5rem}
+dialog{width:min(23rem,92vw);background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:1.3rem}dialog::backdrop{background:#0005}.actions{justify-content:flex-end;margin-top:1rem}
+@media(max-width:680px){main{grid-template-columns:1fr}#list{max-height:25vh}#library{border-bottom:1px solid var(--rule);padding-bottom:.7rem}#body{min-height:40vh}}
